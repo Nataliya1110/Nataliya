@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "greenLandChat": {
+      "messages": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "$messageId": {
+          ".validate": "newData.hasChildren(['text', 'senderUid', 'nickname', 'createdAt', 'readBy']) && newData.child('text').isString() && newData.child('text').val().length <= 4000 && newData.child('nickname').isString() && newData.child('nickname').val().length <= 24"
+        }
+      }
+    }
+  }
+}
