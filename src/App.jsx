@@ -16,6 +16,17 @@ import { auth, db } from './firebase';
 const MESSAGES_PATH = 'greenLandChat/messages';
 const USER_KEY = 'green-land-chat-nickname';
 
+function GoogleLogo() {
+  return (
+    <svg className="google-logo" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15Z"/>
+      <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.9 1.3-4.1 2-6.8 2-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/>
+      <path fill="#FBBC05" d="M12.8 27.8a12 12 0 0 1 0-7.6v-5.3H5.9a20 20 0 0 0 0 18.2l6.9-5.3Z"/>
+      <path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.9-5.9A19.7 19.7 0 0 0 24 4 20 20 0 0 0 5.9 14.9l6.9 5.3C14.4 15.5 18.8 12 24 12Z"/>
+    </svg>
+  );
+}
+
 function formatTime(value) {
   if (!value) return 'щойно';
   return new Intl.DateTimeFormat('uk-UA', {
@@ -116,6 +127,7 @@ function App() {
     setAuthBusy(kind);
     setConnectionError('');
     const provider = kind === 'google' ? new GoogleAuthProvider() : new GithubAuthProvider();
+    if (kind === 'google') provider.addScope('email');
     provider.setCustomParameters?.({ prompt: 'select_account' });
     try {
       if (auth.currentUser?.isAnonymous) {
@@ -194,8 +206,8 @@ function App() {
           <h1>Простір для<br /><span>спілкування.</span></h1>
           <p className="welcome-copy">Одна кімната. Усі учасники. Живе спілкування без зайвого.</p>
           <div className="social-login">
-            <button type="button" className="social-button" onClick={() => signInWithProvider('google')} disabled={!!authBusy}>
-              <span className="google-mark">G</span> {authBusy === 'google' ? 'Підключаємо…' : 'Увійти через Google'}
+            <button type="button" className="social-button google-button" onClick={() => signInWithProvider('google')} disabled={!!authBusy}>
+              <GoogleLogo /> <span>{authBusy === 'google' ? 'Підключаємо…' : 'Продовжити з Google'}</span><ChevronRight className="google-arrow" size={18} />
             </button>
             <button type="button" className="social-button" onClick={() => signInWithProvider('github')} disabled={!!authBusy}>
               <Github size={19} /> {authBusy === 'github' ? 'Підключаємо…' : 'Увійти через GitHub'}
@@ -240,7 +252,7 @@ function App() {
           <div className="online-indicator"><span /> Спільна кімната</div>
           <div className="profile-row">
             <div className="profile-initial">{nickname.slice(0, 1).toUpperCase()}</div>
-            <div className="profile-info"><strong>{nickname}</strong><span>Ви в чаті</span></div>
+            <div className="profile-info"><strong>{nickname}</strong><span title={user?.email || 'Гостьовий профіль'}>{user?.email || 'Гостьовий профіль'}</span></div>
             <button className="logout-button" onClick={leaveChat} title="Змінити нікнейм"><LogOut size={17} /></button>
           </div>
         </div>
