@@ -9,3 +9,17 @@
 .login-divider:before,.login-divider:after{content:"";height:1px;background:#ffffff17;flex:1}
 .login-error{margin-top:12px;color:#ffb4a9;font-size:11px;line-height:1.5;text-align:center}
 @media(max-width:480px){.welcome-card{padding:34px 24px 30px}.social-login{grid-template-columns:1fr}.welcome-copy{margin-bottom:24px}}
+
+/* Featured Google sign-in */
+.social-login{grid-template-columns:1fr}
+.google-button{position:relative;min-height:58px;justify-content:center;gap:12px;padding:0 48px;border:1px solid #ffffff;background:linear-gradient(110deg,#ffffff 0%,#f4f8ff 52%,#eaf3ff 100%);color:#172638;font-size:14px;font-weight:750;letter-spacing:.05px;box-shadow:0 8px 24px #0003,inset 0 1px 0 #fff;border-radius:15px;overflow:hidden}
+.google-button:before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 20%,#ffffffa8 48%,transparent 72%);transform:translateX(-120%);transition:transform .65s ease}
+.google-button:hover{border-color:#a9c9f5;background:linear-gradient(110deg,#fff 0%,#f1f7ff 52%,#e2efff 100%);transform:translateY(-2px);box-shadow:0 12px 30px #0005,0 0 0 3px #4285f426}
+.google-button:hover:before{transform:translateX(120%)}
+.google-button:disabled{opacity:.65;cursor:wait;transform:none}
+.google-logo{width:25px;height:25px;flex:0 0 25px;position:relative;z-index:1}
+.google-button>span{position:relative;z-index:1}
+.google-arrow{position:absolute;right:17px;color:#66819e;transition:transform .2s}
+.google-button:hover .google-arrow{transform:translateX(3px)}
+.social-button:not(.google-button){min-height:46px}
+@media(max-width:480px){.google-button{min-height:56px;font-size:13px}}
