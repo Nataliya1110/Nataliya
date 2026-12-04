@@ -6,8 +6,9 @@ import {
   onValue, push, ref, serverTimestamp, update
 } from 'firebase/database';
 import {
-  ArrowDown, Check, CheckCheck, ChevronRight, MessageCircle,
-  Send, ShieldCheck, Smile, Users, Wifi, WifiOff
+  ArrowDownToLine, BadgeCheck, Check, CheckCheck, ChevronRight,
+  Leaf, LogOut, MessagesSquare, SendHorizontal, SmilePlus, Sparkles,
+  Sprout, UsersRound, WifiOff
 } from 'lucide-react';
 import { auth, db } from './firebase';
 
@@ -155,7 +156,7 @@ function App() {
         <div className="welcome-glow glow-one" />
         <div className="welcome-glow glow-two" />
         <form className="welcome-card" onSubmit={enterChat}>
-          <div className="brand-mark"><MessageCircle size={29} strokeWidth={2.2} /></div>
+          <div className="brand-mark"><Sprout size={32} strokeWidth={2.1} /></div>
           <div className="eyebrow">GREEN LAND COMMUNITY</div>
           <h1>Простір для<br /><span>спілкування.</span></h1>
           <p className="welcome-copy">Одна кімната. Усі учасники. Живе спілкування без зайвого.</p>
@@ -172,7 +173,7 @@ function App() {
           <button className="enter-button" type="submit" disabled={!draftName.trim()}>
             Увійти до чату <ChevronRight size={19} />
           </button>
-          <div className="privacy-note"><ShieldCheck size={14} /> Нікнейм буде видно всім учасникам</div>
+          <div className="privacy-note"><Sparkles size={14} /> Нікнейм буде видно всім учасникам</div>
         </form>
         <div className="welcome-footer">GREEN LAND <span>·</span> спільнота</div>
       </main>
@@ -183,12 +184,12 @@ function App() {
     <main className="chat-app">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="brand-mark small"><MessageCircle size={21} /></div>
+          <div className="brand-mark small"><Sprout size={23} strokeWidth={2.1} /></div>
           <div><strong>green land</strong><span>community chat</span></div>
         </div>
         <div className="sidebar-section-label">ПОВІДОМЛЕННЯ</div>
         <div className="room-card active">
-          <div className="room-icon"><Users size={21} /></div>
+          <div className="room-icon"><MessagesSquare size={21} /></div>
           <div className="room-copy"><strong>Загальний чат</strong><span>Усі учасники спільноти</span></div>
           <span className="room-dot" />
         </div>
@@ -197,22 +198,22 @@ function App() {
           <div className="profile-row">
             <div className="profile-initial">{nickname.slice(0, 1).toUpperCase()}</div>
             <div className="profile-info"><strong>{nickname}</strong><span>Ви в чаті</span></div>
-            <button className="logout-button" onClick={leaveChat} title="Змінити нікнейм">↗</button>
+            <button className="logout-button" onClick={leaveChat} title="Змінити нікнейм"><LogOut size={17} /></button>
           </div>
         </div>
       </aside>
 
       <section className="chat-panel">
         <header className="chat-header">
-          <div className="header-room-icon"><Users size={21} /></div>
+          <div className="header-room-icon"><MessagesSquare size={21} /></div>
           <div className="header-info">
             <h2>Загальний чат</h2>
             <span><i className="live-dot" /> Усі спілкуються тут</span>
           </div>
           <div className="header-right">
-            <div className="secure-label"><ShieldCheck size={15} /> Спільний простір</div>
+            <div className="secure-label"><BadgeCheck size={15} /> Спільний простір</div>
             <div className="header-divider" />
-            <div className="member-count"><Users size={17} /> {new Set(messages.map(m => m.senderUid)).size || 1}</div>
+            <div className="member-count"><UsersRound size={17} /> {new Set(messages.map(m => m.senderUid)).size || 1}</div>
           </div>
         </header>
 
@@ -221,7 +222,7 @@ function App() {
           {loading && <div className="loading-state"><div className="loader" /> Завантажуємо історію…</div>}
           {!loading && messages.length === 0 && (
             <div className="empty-state">
-              <div className="empty-icon"><MessageCircle size={28} /></div>
+              <div className="empty-icon"><Leaf size={29} /></div>
               <h3>Почніть розмову</h3>
               <p>Тут поки тихо. Напишіть перше повідомлення — і воно з’явиться у всіх.</p>
             </div>
@@ -257,13 +258,13 @@ function App() {
           <div ref={bottomRef} />
         </div>
 
-        {showLatest && <button className="latest-button" onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' })}><ArrowDown size={17} /> Нові повідомлення</button>}
+        {showLatest && <button className="latest-button" onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' })}><ArrowDownToLine size={17} /> Нові повідомлення</button>}
 
         {connectionError && <div className="connection-error"><WifiOff size={15} /> {connectionError}</div>}
 
         <form className="composer-wrap" onSubmit={sendMessage}>
           <div className="composer">
-            <button type="button" className="composer-icon" title="Емодзі (скоро)" onClick={() => setText(value => value + '🙂')}><Smile size={21} /></button>
+            <button type="button" className="composer-icon" title="Емодзі (скоро)" onClick={() => setText(value => value + '🙂')}><SmilePlus size={21} /></button>
             <input
               ref={inputRef}
               value={text}
@@ -274,7 +275,7 @@ function App() {
             />
             <span className="composer-hint">Enter ↵</span>
             <button type="submit" className="send-button" disabled={!text.trim() || sending} aria-label="Надіслати повідомлення">
-              <Send size={18} />
+              <SendHorizontal size={18} />
             </button>
           </div>
           <div className="composer-foot"><span>Повідомлення побачать усі учасники</span><span>До 4000 символів</span></div>
