@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GithubAuthProvider, GoogleAuthProvider, linkWithPopup, onAuthStateChanged,
-  signInAnonymously, signInWithPopup, signInWithRedirect, linkWithRedirect, getRedirectResult
+  signInAnonymously, signInWithPopup, signInWithRedirect, linkWithRedirect, getRedirectResult,
+  browserLocalPersistence, setPersistence
 } from 'firebase/auth';
 import {
   onValue, push, ref, serverTimestamp, update
@@ -139,6 +140,9 @@ function App() {
       // Use the full-page redirect flow on phones; keep popup on desktop.
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (isMobile) {
+        // Persist OAuth state in first-party local storage before leaving the site.
+        // This helps browsers that do not preserve sessionStorage across redirects.
+        await setPersistence(auth, browserLocalPersistence);
         if (auth.currentUser?.isAnonymous) {
           await linkWithRedirect(auth.currentUser, provider);
         } else {
