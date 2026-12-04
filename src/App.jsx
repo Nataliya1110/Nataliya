@@ -149,7 +149,7 @@ function App() {
         'auth/account-exists-with-different-credential': 'Ця пошта вже використовується іншим способом входу. Увійдіть ним або зверніться до адміністратора.',
         'auth/unauthorized-domain': 'Домен сайту ще не додано до Firebase Authentication → Authorized domains.'
       };
-      setConnectionError(messages[error.code] || 'Не вдалося увійти. Перевірте налаштування Firebase і спробуйте ще раз.');
+      setConnectionError(messages[error.code] || `Не вдалося увійти (${error.code || 'unknown'}). ${error.message || 'Перевірте налаштування Firebase і спробуйте ще раз.'}`);
     } finally {
       setAuthBusy('');
     }
