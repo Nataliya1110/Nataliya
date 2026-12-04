@@ -1,0 +1,287 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  onAuthStateChanged, signInAnonymously
+} from 'firebase/auth';
+import {
+  onValue, push, ref, serverTimestamp, update
+} from 'firebase/database';
+import {
+  ArrowDown, Check, CheckCheck, ChevronRight, MessageCircle,
+  Send, ShieldCheck, Smile, Users, Wifi, WifiOff
+} from 'lucide-react';
+import { auth, db } from './firebase';
+
+const MESSAGES_PATH = 'greenLandChat/messages';
+const USER_KEY = 'green-land-chat-nickname';
+
+function formatTime(value) {
+  if (!value) return 'щойно';
+  return new Intl.DateTimeFormat('uk-UA', {
+    hour: '2-digit', minute: '2-digit'
+  }).format(new Date(value));
+}
+
+function formatDay(value) {
+  const date = new Date(value || Date.now());
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Сьогодні';
+  if (date.toDateString() === yesterday.toDateString()) return 'Вчора';
+  return new Intl.DateTimeFormat('uk-UA', {
+    day: 'numeric', month: 'long', year: 'numeric'
+  }).format(date);
+}
+
+function App() {
+  const [nickname, setNickname] = useState(() => localStorage.getItem(USER_KEY) || '');
+  const [draftName, setDraftName] = useState('');
+  const [user, setUser] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [connectionError, setConnectionError] = useState('');
+  const [showLatest, setShowLatest] = useState(false);
+  const bottomRef = useRef(null);
+  const listRef = useRef(null);
+  const inputRef = useRef(null);
+  const nearBottomRef = useRef(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+        return;
+      }
+      try {
+        await signInAnonymously(auth);
+      } catch (error) {
+        setConnectionError('Не вдалося під’єднатися. Перевірте, чи увімкнено Anonymous у Firebase Authentication.');
+        setLoading(false);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (!user || !nickname) return undefined;
+    setLoading(true);
+    const messagesRef = ref(db, MESSAGES_PATH);
+    const unsubscribe = onValue(messagesRef, (snapshot) => {
+      const value = snapshot.val() || {};
+      const rows = Object.entries(value)
+        .map(([id, message]) => ({ id, ...message }))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      setMessages(rows);
+      setLoading(false);
+      setConnectionError('');
+
+      // Mark incoming messages as read for this participant.
+      const readUpdates = {};
+      rows.forEach((message) => {
+        if (message.senderUid !== user.uid && !message.readBy?.[user.uid]) {
+          readUpdates[`${MESSAGES_PATH}/${message.id}/readBy/${user.uid}`] = true;
+        }
+      });
+      if (Object.keys(readUpdates).length) update(ref(db), readUpdates).catch(() => {});
+    }, (error) => {
+      setConnectionError(error.code === 'PERMISSION_DENIED'
+        ? 'Firebase відхилив доступ. Перевірте правила Realtime Database.'
+        : 'Втрачено зв’язок із Firebase. Спробуйте оновити сторінку.');
+      setLoading(false);
+    });
+    return unsubscribe;
+  }, [user, nickname]);
+
+  useEffect(() => {
+    if (nearBottomRef.current) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      setShowLatest(false);
+    }
+  }, [messages.length]);
+
+  const handleScroll = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    nearBottomRef.current = distance < 140;
+    setShowLatest(distance >= 140);
+  }, []);
+
+  const enterChat = async (event) => {
+    event.preventDefault();
+    const clean = draftName.trim().replace(/\s+/g, ' ').slice(0, 24);
+    if (!clean) return;
+    localStorage.setItem(USER_KEY, clean);
+    setNickname(clean);
+    setDraftName('');
+  };
+
+  const sendMessage = async (event) => {
+    event?.preventDefault();
+    const clean = text.trim();
+    if (!clean || !user || sending) return;
+    setSending(true);
+    setText('');
+    try {
+      await push(ref(db, MESSAGES_PATH), {
+        text: clean.slice(0, 4000),
+        senderUid: user.uid,
+        nickname,
+        createdAt: serverTimestamp(),
+        readBy: { [user.uid]: true }
+      });
+      nearBottomRef.current = true;
+      inputRef.current?.focus();
+    } catch (error) {
+      setText(clean);
+      setConnectionError('Повідомлення не відправлено. Перевірте правила Firebase та спробуйте ще раз.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const leaveChat = () => {
+    localStorage.removeItem(USER_KEY);
+    setNickname('');
+    setMessages([]);
+    setText('');
+  };
+
+  if (!nickname) {
+    return (
+      <main className="welcome-screen">
+        <div className="welcome-glow glow-one" />
+        <div className="welcome-glow glow-two" />
+        <form className="welcome-card" onSubmit={enterChat}>
+          <div className="brand-mark"><MessageCircle size={29} strokeWidth={2.2} /></div>
+          <div className="eyebrow">GREEN LAND COMMUNITY</div>
+          <h1>Простір для<br /><span>спілкування.</span></h1>
+          <p className="welcome-copy">Одна кімната. Усі учасники. Живе спілкування без зайвого.</p>
+          <label className="field-label" htmlFor="nickname">Як вас називати?</label>
+          <input
+            id="nickname"
+            className="nickname-input"
+            value={draftName}
+            onChange={(event) => setDraftName(event.target.value)}
+            placeholder="Ваш нікнейм"
+            maxLength={24}
+            autoFocus
+          />
+          <button className="enter-button" type="submit" disabled={!draftName.trim()}>
+            Увійти до чату <ChevronRight size={19} />
+          </button>
+          <div className="privacy-note"><ShieldCheck size={14} /> Нікнейм буде видно всім учасникам</div>
+        </form>
+        <div className="welcome-footer">GREEN LAND <span>·</span> спільнота</div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="chat-app">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <div className="brand-mark small"><MessageCircle size={21} /></div>
+          <div><strong>green land</strong><span>community chat</span></div>
+        </div>
+        <div className="sidebar-section-label">ПОВІДОМЛЕННЯ</div>
+        <div className="room-card active">
+          <div className="room-icon"><Users size={21} /></div>
+          <div className="room-copy"><strong>Загальний чат</strong><span>Усі учасники спільноти</span></div>
+          <span className="room-dot" />
+        </div>
+        <div className="sidebar-bottom">
+          <div className="online-indicator"><span /> Спільна кімната</div>
+          <div className="profile-row">
+            <div className="profile-initial">{nickname.slice(0, 1).toUpperCase()}</div>
+            <div className="profile-info"><strong>{nickname}</strong><span>Ви в чаті</span></div>
+            <button className="logout-button" onClick={leaveChat} title="Змінити нікнейм">↗</button>
+          </div>
+        </div>
+      </aside>
+
+      <section className="chat-panel">
+        <header className="chat-header">
+          <div className="header-room-icon"><Users size={21} /></div>
+          <div className="header-info">
+            <h2>Загальний чат</h2>
+            <span><i className="live-dot" /> Усі спілкуються тут</span>
+          </div>
+          <div className="header-right">
+            <div className="secure-label"><ShieldCheck size={15} /> Спільний простір</div>
+            <div className="header-divider" />
+            <div className="member-count"><Users size={17} /> {new Set(messages.map(m => m.senderUid)).size || 1}</div>
+          </div>
+        </header>
+
+        <div className="message-area" ref={listRef} onScroll={handleScroll}>
+          <div className="history-note"><span /> ІСТОРІЯ ПОВІДОМЛЕНЬ <span /></div>
+          {loading && <div className="loading-state"><div className="loader" /> Завантажуємо історію…</div>}
+          {!loading && messages.length === 0 && (
+            <div className="empty-state">
+              <div className="empty-icon"><MessageCircle size={28} /></div>
+              <h3>Почніть розмову</h3>
+              <p>Тут поки тихо. Напишіть перше повідомлення — і воно з’явиться у всіх.</p>
+            </div>
+          )}
+          {messages.map((message, index) => {
+            const own = message.senderUid === user?.uid;
+            const previous = messages[index - 1];
+            const showDate = !previous || formatDay(previous.createdAt) !== formatDay(message.createdAt);
+            const readCount = Object.keys(message.readBy || {}).filter(id => id !== message.senderUid).length;
+            return (
+              <div key={message.id}>
+                {showDate && <div className="date-divider"><span>{formatDay(message.createdAt)}</span></div>}
+                <article className={`message-row ${own ? 'own' : ''}`}>
+                  {!own && <div className="message-initial">{(message.nickname || '?').slice(0, 1).toUpperCase()}</div>}
+                  <div className="message-content">
+                    {!own && <div className="sender-name">{message.nickname || 'Учасник'}</div>}
+                    <div className="bubble">
+                      <div className="message-text">{message.text}</div>
+                      <div className="message-meta">
+                        <time>{formatTime(message.createdAt)}</time>
+                        {own && <span className={readCount ? 'read-status is-read' : 'read-status'} title={readCount ? `Прочитано учасниками: ${readCount}` : 'Ще не прочитано іншими учасниками'}>
+                          {readCount ? <CheckCheck size={15} /> : <Check size={15} />}
+                          {readCount > 0 && <small>{readCount}</small>}
+                        </span>}
+                      </div>
+                    </div>
+                    {own && readCount > 0 && <div className="read-caption">Прочитано: {readCount}</div>}
+                  </div>
+                </article>
+              </div>
+            );
+          })}
+          <div ref={bottomRef} />
+        </div>
+
+        {showLatest && <button className="latest-button" onClick={() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' })}><ArrowDown size={17} /> Нові повідомлення</button>}
+
+        {connectionError && <div className="connection-error"><WifiOff size={15} /> {connectionError}</div>}
+
+        <form className="composer-wrap" onSubmit={sendMessage}>
+          <div className="composer">
+            <button type="button" className="composer-icon" title="Емодзі (скоро)" onClick={() => setText(value => value + '🙂')}><Smile size={21} /></button>
+            <input
+              ref={inputRef}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder="Написати повідомлення…"
+              maxLength={4000}
+              aria-label="Текст повідомлення"
+            />
+            <span className="composer-hint">Enter ↵</span>
+            <button type="submit" className="send-button" disabled={!text.trim() || sending} aria-label="Надіслати повідомлення">
+              <Send size={18} />
+            </button>
+          </div>
+          <div className="composer-foot"><span>Повідомлення побачать усі учасники</span><span>До 4000 символів</span></div>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+export default App;
