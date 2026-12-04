@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   GithubAuthProvider, GoogleAuthProvider, linkWithPopup, onAuthStateChanged,
-  signInAnonymously, signInWithPopup
+  signInAnonymously, signInWithPopup, signInWithRedirect, linkWithRedirect, getRedirectResult
 } from 'firebase/auth';
 import {
   onValue, push, ref, serverTimestamp, update
@@ -63,6 +63,11 @@ function App() {
   const nearBottomRef = useRef(true);
 
   useEffect(() => {
+    // Complete a mobile OAuth redirect when the browser returns from Google/GitHub.
+    getRedirectResult(auth).catch((error) => {
+      const detail = error?.code ? ` (${error.code})` : '';
+      setConnectionError(`Не вдалося завершити вхід${detail}. ${error?.message || 'Спробуйте ще раз.'}`);
+    });
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
@@ -130,6 +135,17 @@ function App() {
     if (kind === 'google') provider.addScope('email');
     provider.setCustomParameters?.({ prompt: 'select_account' });
     try {
+      // Popup OAuth can leave Android in-app browsers on a blank Firebase handler tab.
+      // Use the full-page redirect flow on phones; keep popup on desktop.
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) {
+        if (auth.currentUser?.isAnonymous) {
+          await linkWithRedirect(auth.currentUser, provider);
+        } else {
+          await signInWithRedirect(auth, provider);
+        }
+        return;
+      }
       if (auth.currentUser?.isAnonymous) {
         try {
           await linkWithPopup(auth.currentUser, provider);
