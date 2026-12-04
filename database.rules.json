@@ -3,9 +3,15 @@
     "greenLandChat": {
       "messages": {
         ".read": "auth != null",
-        ".write": "auth != null",
         "$messageId": {
-          ".validate": "newData.hasChildren(['text', 'senderUid', 'nickname', 'createdAt', 'readBy']) && newData.child('text').isString() && newData.child('text').val().length <= 4000 && newData.child('nickname').isString() && newData.child('nickname').val().length <= 24"
+          ".write": "auth != null && !data.exists() && newData.child('senderUid').val() === auth.uid",
+          ".validate": "newData.hasChildren(['text', 'senderUid', 'nickname', 'createdAt', 'readBy']) && newData.child('text').isString() && newData.child('text').val().length <= 4000 && newData.child('senderUid').isString() && newData.child('nickname').isString() && newData.child('nickname').val().length > 0 && newData.child('nickname').val().length <= 24 && newData.child('readBy').hasChild(newData.child('senderUid').val())",
+          "readBy": {
+            "$uid": {
+              ".write": "auth != null && $uid === auth.uid && root.child('greenLandChat/messages').child($messageId).exists()",
+              ".validate": "newData.val() === true"
+            }
+          }
         }
       }
     }
