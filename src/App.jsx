@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  onAuthStateChanged, signInAnonymously
+  GithubAuthProvider, GoogleAuthProvider, linkWithPopup, onAuthStateChanged,
+  signInAnonymously, signInWithPopup
 } from 'firebase/auth';
 import {
   onValue, push, ref, serverTimestamp, update
 } from 'firebase/database';
 import {
-  ArrowDownToLine, BadgeCheck, Check, CheckCheck, ChevronRight,
+  ArrowDownToLine, BadgeCheck, Check, CheckCheck, ChevronRight, Github,
   Leaf, LogOut, MessagesSquare, SendHorizontal, SmilePlus, Sparkles,
   Sprout, UsersRound, WifiOff
 } from 'lucide-react';
@@ -43,6 +44,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [connectionError, setConnectionError] = useState('');
+  const [authBusy, setAuthBusy] = useState('');
   const [showLatest, setShowLatest] = useState(false);
   const bottomRef = useRef(null);
   const listRef = useRef(null);
@@ -110,6 +112,37 @@ function App() {
     setShowLatest(distance >= 140);
   }, []);
 
+  const signInWithProvider = async (kind) => {
+    setAuthBusy(kind);
+    setConnectionError('');
+    const provider = kind === 'google' ? new GoogleAuthProvider() : new GithubAuthProvider();
+    provider.setCustomParameters?.({ prompt: 'select_account' });
+    try {
+      if (auth.currentUser?.isAnonymous) {
+        try {
+          await linkWithPopup(auth.currentUser, provider);
+        } catch (error) {
+          if (error.code !== 'auth/credential-already-in-use') throw error;
+          await signInWithPopup(auth, provider);
+        }
+      } else {
+        await signInWithPopup(auth, provider);
+      }
+      const displayName = auth.currentUser?.displayName || '';
+      if (displayName) setDraftName(displayName.slice(0, 24));
+    } catch (error) {
+      const messages = {
+        'auth/operation-not-allowed': 'Цей спосіб входу ще не увімкнено у Firebase Authentication.',
+        'auth/popup-closed-by-user': 'Вікно входу закрито. Спробуйте ще раз.',
+        'auth/account-exists-with-different-credential': 'Ця пошта вже використовується іншим способом входу. Увійдіть ним або зверніться до адміністратора.',
+        'auth/unauthorized-domain': 'Домен сайту ще не додано до Firebase Authentication → Authorized domains.'
+      };
+      setConnectionError(messages[error.code] || 'Не вдалося увійти. Перевірте налаштування Firebase і спробуйте ще раз.');
+    } finally {
+      setAuthBusy('');
+    }
+  };
+
   const enterChat = async (event) => {
     event.preventDefault();
     const clean = draftName.trim().replace(/\s+/g, ' ').slice(0, 24);
@@ -160,6 +193,15 @@ function App() {
           <div className="eyebrow">GREEN LAND COMMUNITY</div>
           <h1>Простір для<br /><span>спілкування.</span></h1>
           <p className="welcome-copy">Одна кімната. Усі учасники. Живе спілкування без зайвого.</p>
+          <div className="social-login">
+            <button type="button" className="social-button" onClick={() => signInWithProvider('google')} disabled={!!authBusy}>
+              <span className="google-mark">G</span> {authBusy === 'google' ? 'Підключаємо…' : 'Увійти через Google'}
+            </button>
+            <button type="button" className="social-button" onClick={() => signInWithProvider('github')} disabled={!!authBusy}>
+              <Github size={19} /> {authBusy === 'github' ? 'Підключаємо…' : 'Увійти через GitHub'}
+            </button>
+          </div>
+          <div className="login-divider"><span>або без акаунта</span></div>
           <label className="field-label" htmlFor="nickname">Як вас називати?</label>
           <input
             id="nickname"
@@ -173,6 +215,7 @@ function App() {
           <button className="enter-button" type="submit" disabled={!draftName.trim()}>
             Увійти до чату <ChevronRight size={19} />
           </button>
+          {connectionError && <div className="login-error">{connectionError}</div>}
           <div className="privacy-note"><Sparkles size={14} /> Нікнейм буде видно всім учасникам</div>
         </form>
         <div className="welcome-footer">GREEN LAND <span>·</span> спільнота</div>
