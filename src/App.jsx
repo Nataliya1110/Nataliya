@@ -189,6 +189,21 @@ function App() {
             throw error;
           }
         }
+      } else if (auth.currentUser && kind === 'github') {
+        // The user may already be signed in with Google. In that case GitHub
+        // must be linked to this existing Firebase user, not treated as a new login.
+        try {
+          credential = await signInWithPopup(auth, provider);
+        } catch (error) {
+          if (error.code === 'auth/account-exists-with-different-credential' ||
+              error.code === 'auth/email-already-in-use') {
+            const githubCredential = GithubAuthProvider.credentialFromError(error);
+            if (!githubCredential) throw error;
+            credential = await linkWithCredential(auth.currentUser, githubCredential);
+          } else {
+            throw error;
+          }
+        }
       } else {
         credential = await signInWithPopup(auth, provider);
       }
