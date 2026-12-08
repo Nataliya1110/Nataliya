@@ -116,3 +116,39 @@
     animation-duration: 18s !important;
   }
 }
+
+
+/* Refined Green Land typography */
+:root {
+  font-family: 'Manrope', sans-serif;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+body, button, input { font-family: 'Manrope', sans-serif; }
+.welcome-card h1 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(46px, 5vw, 54px);
+  line-height: .98;
+  letter-spacing: -.7px;
+  font-weight: 600;
+}
+.eyebrow, .sidebar-section-label, .history-note, .welcome-footer {
+  letter-spacing: 2px;
+}
+.welcome-copy { font-size: 13px; letter-spacing: .08px; }
+.field-label { font-size: 11px; letter-spacing: .2px; }
+.social-button, .enter-button { letter-spacing: .12px; }
+.sidebar-brand strong { font-size: 15px; letter-spacing: .1px; font-weight: 800; }
+.sidebar-brand span { letter-spacing: .35px; }
+.header-info h2 { font-weight: 700; letter-spacing: -.2px; }
+.message-text { font-size: 13px; line-height: 1.65; letter-spacing: .02px; }
+.sender-name { font-weight: 700; letter-spacing: .1px; }
+.bubble { padding: 11px 14px 8px; }
+.message-meta, .read-caption { letter-spacing: .12px; }
+.composer input { font-size: 13px; letter-spacing: .05px; }
+.composer-foot { letter-spacing: .15px; }
+@media(max-width:700px) {
+  .welcome-card h1 { font-size: 47px; }
+  .message-text { font-size: 13px; }
+}
