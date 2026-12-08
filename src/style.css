@@ -23,3 +23,51 @@
 .google-button:hover .google-arrow{transform:translateX(3px)}
 .social-button:not(.google-button){min-height:46px}
 @media(max-width:480px){.google-button{min-height:56px;font-size:13px}}
+
+
+/* Soft shimmering field — ambient light on both screens and focused inputs */
+@keyframes greenLandFieldShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes greenLandAmbientGlow {
+  0%, 100% { opacity: .28; transform: translate3d(-1.5%, 0, 0) scale(.98); }
+  50% { opacity: .72; transform: translate3d(1.5%, -1%, 0) scale(1.04); }
+}
+.welcome-screen::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(112deg, transparent 30%, #49d4ad0a 43%, #79e5cf17 50%, #49d4ad08 57%, transparent 70%);
+  background-size: 220% 100%;
+  animation: greenLandFieldShimmer 19s ease-in-out infinite;
+}
+.welcome-glow { animation: greenLandAmbientGlow 9s ease-in-out infinite; }
+.glow-two { animation-delay: -4.5s; }
+.welcome-card { z-index: 1; }
+.message-area {
+  background-image:
+    radial-gradient(#ffffff08 .7px, transparent .7px),
+    linear-gradient(112deg, transparent 25%, #37c6a006 43%, #66dfc00d 50%, #37c6a006 57%, transparent 75%);
+  background-size: 18px 18px, 240% 100%;
+  animation: greenLandFieldShimmer 24s ease-in-out infinite;
+}
+.nickname-input:focus {
+  background-image: linear-gradient(110deg, #0f1b27 0%, #142c34 48%, #0f1b27 100%);
+  background-size: 220% 100%;
+  animation: greenLandFieldShimmer 4.5s ease-in-out infinite;
+}
+.composer:focus-within {
+  background-image: linear-gradient(110deg, #101b26 0%, #173039 48%, #101b26 100%);
+  background-size: 220% 100%;
+  animation: greenLandFieldShimmer 4.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen::before, .welcome-glow, .message-area,
+  .nickname-input:focus, .composer:focus-within {
+    animation: none !important;
+  }
+}
