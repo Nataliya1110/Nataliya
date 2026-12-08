@@ -47,6 +47,18 @@ function formatDay(value) {
   }).format(date);
 }
 
+function getAuthProviderLabel(user) {
+  if (!user) return 'Перевіряємо профіль…';
+  const providers = user.providerData || [];
+  if (providers.some((provider) => provider.providerId === 'github.com')) {
+    return `GitHub · ${user.displayName || user.email || 'акаунт'}`;
+  }
+  if (providers.some((provider) => provider.providerId === 'google.com')) {
+    return `Google · ${user.displayName || user.email || 'акаунт'}`;
+  }
+  return user.isAnonymous ? 'Гість · анонімний вхід' : user.email || 'Профіль користувача';
+}
+
 function App() {
   const [nickname, setNickname] = useState(() => localStorage.getItem(USER_KEY) || '');
   const [draftName, setDraftName] = useState('');
@@ -150,17 +162,20 @@ function App() {
         }
         return;
       }
+      let credential;
       if (auth.currentUser?.isAnonymous) {
         try {
-          await linkWithPopup(auth.currentUser, provider);
+          credential = await linkWithPopup(auth.currentUser, provider);
         } catch (error) {
           if (error.code !== 'auth/credential-already-in-use') throw error;
-          await signInWithPopup(auth, provider);
+          credential = await signInWithPopup(auth, provider);
         }
       } else {
-        await signInWithPopup(auth, provider);
+        credential = await signInWithPopup(auth, provider);
       }
-      const displayName = auth.currentUser?.displayName || '';
+      // Update the visible profile immediately with the account returned by Firebase.
+      setUser(credential.user);
+      const displayName = credential.user?.displayName || '';
       if (displayName) setDraftName(displayName.slice(0, 24));
     } catch (error) {
       const messages = {
@@ -272,7 +287,7 @@ function App() {
           <div className="online-indicator"><span /> Спільна кімната</div>
           <div className="profile-row">
             <div className="profile-initial">{nickname.slice(0, 1).toUpperCase()}</div>
-            <div className="profile-info"><strong>{nickname}</strong><span title={user?.email || 'Гостьовий профіль'}>{user?.email || 'Гостьовий профіль'}</span></div>
+            <div className="profile-info"><strong>{nickname}</strong><span title={user?.email || getAuthProviderLabel(user)}>{getAuthProviderLabel(user)}</span></div>
             <button className="logout-button" onClick={leaveChat} title="Змінити нікнейм"><LogOut size={17} /></button>
           </div>
         </div>
