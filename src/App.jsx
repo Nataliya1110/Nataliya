@@ -59,6 +59,20 @@ function getAuthProviderLabel(user) {
   return user.isAnonymous ? 'Гість · анонімний вхід' : user.email || 'Профіль користувача';
 }
 
+function authDebug(level, event, details = {}) {
+  const method = console[level] || console.log;
+  method.call(console, `[GREEN LAND AUTH] [${new Date().toISOString()}] ${event}`, details);
+}
+
+function safeUserInfo(user) {
+  return user ? {
+    uid: user.uid?.slice(0, 8) + '…',
+    isAnonymous: Boolean(user.isAnonymous),
+    providers: (user.providerData || []).map((item) => item.providerId),
+    emailVerified: Boolean(user.emailVerified)
+  } : null;
+}
+
 function App() {
   const [nickname, setNickname] = useState(() => localStorage.getItem(USER_KEY) || '');
   const [draftName, setDraftName] = useState('');
@@ -76,22 +90,38 @@ function App() {
   const nearBottomRef = useRef(true);
 
   useEffect(() => {
-    // Complete a mobile OAuth redirect when the browser returns from Google/GitHub.
-    getRedirectResult(auth).catch((error) => {
+    authDebug('info', 'Застосунок запущено. Перевіряємо результат OAuth redirect…');
+    getRedirectResult(auth).then((result) => {
+      if (result?.user) {
+        authDebug('info', 'Отримано результат redirect-авторизації.', safeUserInfo(result.user));
+      } else {
+        authDebug('info', 'Активного результату OAuth redirect немає.');
+      }
+    }).catch((error) => {
+      authDebug('error', 'Помилка завершення OAuth redirect.', { code: error?.code, message: error?.message });
       const detail = error?.code ? ` (${error.code})` : '';
       setConnectionError(`Не вдалося завершити вхід${detail}. ${error?.message || 'Спробуйте ще раз.'}`);
     });
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      authDebug('info', 'Firebase onAuthStateChanged спрацював.', safeUserInfo(currentUser));
       if (currentUser) {
+        authDebug('success', 'Користувача підтверджено Firebase Authentication.', safeUserInfo(currentUser));
         setUser(currentUser);
         return;
       }
+      authDebug('warn', 'Активної сесії немає. Починаємо анонімний вхід…');
       try {
-        await signInAnonymously(auth);
+        const result = await signInAnonymously(auth);
+        authDebug('success', 'Анонімний вхід успішний.', safeUserInfo(result.user));
       } catch (error) {
+        authDebug('error', 'Не вдалося виконати анонімний вхід.', { code: error?.code, message: error?.message });
         setConnectionError('Не вдалося під’єднатися. Перевірте, чи увімкнено Anonymous у Firebase Authentication.');
         setLoading(false);
       }
+    }, (error) => {
+      authDebug('error', 'Помилка слухача Firebase Authentication.', { code: error?.code, message: error?.message });
+      setConnectionError(error.message || 'Помилка перевірки авторизації.');
+      setLoading(false);
     });
     return unsubscribe;
   }, []);
@@ -100,8 +130,10 @@ function App() {
     if (!user || !nickname) return undefined;
     setLoading(true);
     const messagesRef = ref(db, MESSAGES_PATH);
+    authDebug('info', 'Підключаємо слухач повідомлень Realtime Database.', { path: MESSAGES_PATH });
     const unsubscribe = onValue(messagesRef, (snapshot) => {
       const value = snapshot.val() || {};
+      authDebug('success', 'Realtime Database: отримано оновлення повідомлень.', { count: Object.keys(value).length });
       const rows = Object.entries(value)
         .map(([id, message]) => ({ id, ...message }))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -118,6 +150,7 @@ function App() {
       });
       if (Object.keys(readUpdates).length) update(ref(db), readUpdates).catch(() => {});
     }, (error) => {
+      authDebug('error', 'Realtime Database: помилка читання повідомлень.', { code: error?.code, message: error?.message });
       setConnectionError(error.code === 'PERMISSION_DENIED'
         ? 'Firebase відхилив доступ. Перевірте правила Realtime Database.'
         : 'Втрачено зв’язок із Firebase. Спробуйте оновити сторінку.');
@@ -142,12 +175,18 @@ function App() {
   }, []);
 
   const signInWithProvider = async (kind) => {
+    authDebug('info', 'Користувач натиснув кнопку входу.', { provider: kind });
     setAuthBusy(kind);
     setConnectionError('');
     const provider = kind === 'google' ? new GoogleAuthProvider() : new GithubAuthProvider();
     if (kind === 'google') provider.addScope('email');
     provider.setCustomParameters?.({ prompt: 'select_account' });
     try {
+      authDebug('info', 'Починаємо OAuth-авторизацію.', {
+        provider: kind,
+        flow: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'redirect' : 'popup',
+        currentUser: safeUserInfo(auth.currentUser)
+      });
       // Popup OAuth can leave Android in-app browsers on a blank Firebase handler tab.
       // Use the full-page redirect flow on phones; keep popup on desktop.
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -155,9 +194,12 @@ function App() {
         // Persist OAuth state in first-party local storage before leaving the site.
         // This helps browsers that do not preserve sessionStorage across redirects.
         await setPersistence(auth, browserLocalPersistence);
+        authDebug('info', 'Для redirect встановлено browserLocalPersistence.');
         if (auth.currentUser?.isAnonymous) {
+          authDebug('info', 'Прив’язуємо провайдера до анонімного профілю через redirect.', { provider: kind });
           await linkWithRedirect(auth.currentUser, provider);
         } else {
+          authDebug('info', 'Переходимо до OAuth redirect.', { provider: kind });
           await signInWithRedirect(auth, provider);
         }
         return;
@@ -207,6 +249,10 @@ function App() {
       } else {
         credential = await signInWithPopup(auth, provider);
       }
+      authDebug('success', 'OAuth-вікно повернуло успішний credential.', {
+        provider: kind,
+        user: safeUserInfo(credential?.user)
+      });
       // Refresh Firebase's user record after OAuth so providerData is current
       // both in this tab and after the next page reload.
       await credential.user.reload();
@@ -215,13 +261,28 @@ function App() {
       const expectedProvider = kind === 'github' ? 'github.com' : 'google.com';
       const providerLinked = (refreshedUser.providerData || [])
         .some((item) => item.providerId === expectedProvider);
+      authDebug(providerLinked ? 'success' : 'error', 'Перевірка прив’язки провайдера завершена.', {
+        expectedProvider,
+        providerLinked,
+        user: safeUserInfo(refreshedUser)
+      });
       if (!providerLinked) {
         throw new Error(`Firebase завершив вхід, але не прив’язав ${kind === 'github' ? 'GitHub' : 'Google'} до профілю. Перевірте провайдера в Firebase Authentication.`);
       }
       setUser(refreshedUser);
       const displayName = refreshedUser.displayName || '';
       if (displayName) setDraftName(displayName.slice(0, 24));
+      authDebug('success', 'Вхід через провайдера завершено. Очікуємо підтвердження нікнейму.', {
+        provider: kind,
+        user: safeUserInfo(refreshedUser)
+      });
     } catch (error) {
+      authDebug('error', 'OAuth-авторизація завершилася помилкою.', {
+        provider: kind,
+        code: error?.code || 'unknown',
+        message: error?.message,
+        customData: error?.customData ? { email: error.customData.email, phoneNumber: error.customData.phoneNumber } : undefined
+      });
       const messages = {
         'auth/operation-not-allowed': 'Цей спосіб входу ще не увімкнено у Firebase Authentication.',
         'auth/popup-closed-by-user': 'Вікно входу закрито. Спробуйте ще раз.',
@@ -238,8 +299,14 @@ function App() {
     event.preventDefault();
     const clean = draftName.trim().replace(/\s+/g, ' ').slice(0, 24);
     if (!clean) return;
+    authDebug('info', 'Користувач підтвердив нікнейм. Завершуємо вхід до чату.', {
+      nicknameLength: clean.length,
+      authenticated: Boolean(auth.currentUser),
+      user: safeUserInfo(auth.currentUser)
+    });
     localStorage.setItem(USER_KEY, clean);
     setNickname(clean);
+    authDebug('success', 'Нікнейм збережено локально. Відкриваємо чат.', { nicknameLength: clean.length });
     setDraftName('');
   };
 
@@ -260,6 +327,7 @@ function App() {
       nearBottomRef.current = true;
       inputRef.current?.focus();
     } catch (error) {
+      authDebug('error', 'Не вдалося надіслати повідомлення до Realtime Database.', { code: error?.code, message: error?.message });
       setText(clean);
       setConnectionError('Повідомлення не відправлено. Перевірте правила Firebase та спробуйте ще раз.');
     } finally {
