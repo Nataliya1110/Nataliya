@@ -288,8 +288,10 @@ function App() {
             <button type="button" className="social-button google-button" onClick={() => signInWithProvider('google')} disabled={!!authBusy}>
               <GoogleLogo /> <span>{authBusy === 'google' ? 'Підключаємо…' : 'Продовжити з Google'}</span><ChevronRight className="google-arrow" size={18} />
             </button>
-            <button type="button" className="social-button" onClick={() => signInWithProvider('github')} disabled={!!authBusy}>
-              <Github size={19} /> {authBusy === 'github' ? 'Підключаємо…' : 'Увійти через GitHub'}
+            <button type="button" className="social-button github-button" onClick={() => signInWithProvider('github')} disabled={!!authBusy}>
+              <span className="github-icon-wrap"><Github size={22} strokeWidth={2.1} /></span>
+              <span className="github-button-label">{authBusy === 'github' ? 'Підключаємо…' : 'Продовжити з GitHub'}</span>
+              <ChevronRight className="github-arrow" size={18} />
             </button>
           </div>
           <div className="login-divider"><span>або без акаунта</span></div>
