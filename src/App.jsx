@@ -73,6 +73,12 @@ function safeUserInfo(user) {
   } : null;
 }
 
+function getSuggestedNickname(user) {
+  if (!user || user.isAnonymous) return '';
+  const candidate = user.displayName || user.email?.split('@')[0] || '';
+  return candidate.trim().replace(/\\s+/g, ' ').slice(0, 24);
+}
+
 function App() {
   const [nickname, setNickname] = useState(() => localStorage.getItem(USER_KEY) || '');
   const [draftName, setDraftName] = useState('');
@@ -107,6 +113,18 @@ function App() {
       if (currentUser) {
         authDebug('success', 'Користувача підтверджено Firebase Authentication.', safeUserInfo(currentUser));
         setUser(currentUser);
+        if (!nickname) {
+          const suggestedName = getSuggestedNickname(currentUser);
+          if (suggestedName) {
+            setDraftName((current) => current || suggestedName);
+            authDebug('info', 'Після відновлення OAuth-сесії підставлено нікнейм із профілю.', {
+              source: currentUser.displayName ? 'displayName' : 'email',
+              nicknameLength: suggestedName.length
+            });
+          } else {
+            authDebug('info', 'У профілі немає імені або email для автозаповнення нікнейму.');
+          }
+        }
         return;
       }
       authDebug('warn', 'Активної сесії немає. Починаємо анонімний вхід…');
@@ -270,8 +288,8 @@ function App() {
         throw new Error(`Firebase завершив вхід, але не прив’язав ${kind === 'github' ? 'GitHub' : 'Google'} до профілю. Перевірте провайдера в Firebase Authentication.`);
       }
       setUser(refreshedUser);
-      const displayName = refreshedUser.displayName || '';
-      if (displayName) setDraftName(displayName.slice(0, 24));
+      const suggestedName = getSuggestedNickname(refreshedUser);
+      if (suggestedName) setDraftName(suggestedName);
       authDebug('success', 'Вхід через провайдера завершено. Очікуємо підтвердження нікнейму.', {
         provider: kind,
         user: safeUserInfo(refreshedUser)
@@ -338,6 +356,7 @@ function App() {
   const leaveChat = () => {
     localStorage.removeItem(USER_KEY);
     setNickname('');
+    setDraftName(getSuggestedNickname(auth.currentUser));
     setMessages([]);
     setText('');
   };
