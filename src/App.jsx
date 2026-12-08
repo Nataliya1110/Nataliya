@@ -75,8 +75,9 @@ function safeUserInfo(user) {
 
 function getSuggestedNickname(user) {
   if (!user || user.isAnonymous) return '';
-  const candidate = user.displayName || user.email?.split('@')[0] || '';
-  return candidate.trim().replace(/\\s+/g, ' ').slice(0, 24);
+  const githubProfile = user.providerData?.find((provider) => provider.providerId === 'github.com');
+  const candidate = user.displayName || githubProfile?.displayName || user.email?.split('@')[0] || 'Учасник';
+  return candidate.trim().replace(/\s+/g, ' ').slice(0, 24) || 'Учасник';
 }
 
 function App() {
@@ -113,17 +114,15 @@ function App() {
       if (currentUser) {
         authDebug('success', 'Користувача підтверджено Firebase Authentication.', safeUserInfo(currentUser));
         setUser(currentUser);
-        if (!nickname) {
-          const suggestedName = getSuggestedNickname(currentUser);
-          if (suggestedName) {
-            setDraftName((current) => current || suggestedName);
-            authDebug('info', 'Після відновлення OAuth-сесії підставлено нікнейм із профілю.', {
-              source: currentUser.displayName ? 'displayName' : 'email',
-              nicknameLength: suggestedName.length
-            });
-          } else {
-            authDebug('info', 'У профілі немає імені або email для автозаповнення нікнейму.');
-          }
+        if (!currentUser.isAnonymous) {
+          const savedNickname = localStorage.getItem(USER_KEY)?.trim();
+          const chatNickname = savedNickname || getSuggestedNickname(currentUser);
+          localStorage.setItem(USER_KEY, chatNickname);
+          setNickname(chatNickname);
+          setDraftName('');
+          authDebug('success', 'OAuth-сесію відновлено — автоматично відкриваємо чат без додаткового підтвердження нікнейму.', {
+            nicknameLength: chatNickname.length
+          });
         }
         return;
       }
@@ -288,10 +287,14 @@ function App() {
         throw new Error(`Firebase завершив вхід, але не прив’язав ${kind === 'github' ? 'GitHub' : 'Google'} до профілю. Перевірте провайдера в Firebase Authentication.`);
       }
       setUser(refreshedUser);
-      const suggestedName = getSuggestedNickname(refreshedUser);
-      if (suggestedName) setDraftName(suggestedName);
-      authDebug('success', 'Вхід через провайдера завершено. Очікуємо підтвердження нікнейму.', {
+      const savedNickname = localStorage.getItem(USER_KEY)?.trim();
+      const chatNickname = savedNickname || getSuggestedNickname(refreshedUser);
+      localStorage.setItem(USER_KEY, chatNickname);
+      setNickname(chatNickname);
+      setDraftName('');
+      authDebug('success', 'Вхід через провайдера завершено — одразу відкриваємо чат.', {
         provider: kind,
+        nicknameLength: chatNickname.length,
         user: safeUserInfo(refreshedUser)
       });
     } catch (error) {
