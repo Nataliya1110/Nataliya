@@ -173,9 +173,19 @@ function App() {
       } else {
         credential = await signInWithPopup(auth, provider);
       }
-      // Update the visible profile immediately with the account returned by Firebase.
-      setUser(credential.user);
-      const displayName = credential.user?.displayName || '';
+      // Refresh Firebase's user record after OAuth so providerData is current
+      // both in this tab and after the next page reload.
+      await credential.user.reload();
+      await credential.user.getIdToken(true);
+      const refreshedUser = auth.currentUser || credential.user;
+      const expectedProvider = kind === 'github' ? 'github.com' : 'google.com';
+      const providerLinked = (refreshedUser.providerData || [])
+        .some((item) => item.providerId === expectedProvider);
+      if (!providerLinked) {
+        throw new Error(`Firebase завершив вхід, але не прив’язав ${kind === 'github' ? 'GitHub' : 'Google'} до профілю. Перевірте провайдера в Firebase Authentication.`);
+      }
+      setUser(refreshedUser);
+      const displayName = refreshedUser.displayName || '';
       if (displayName) setDraftName(displayName.slice(0, 24));
     } catch (error) {
       const messages = {
