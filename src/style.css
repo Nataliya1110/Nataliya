@@ -71,3 +71,48 @@
     animation: none !important;
   }
 }
+
+
+/* More visible ambient shimmer: full-page welcome and conversation field */
+.welcome-screen::before {
+  background: linear-gradient(112deg,
+    transparent 12%,
+    #35c9a51c 30%,
+    #76e7ce55 44%,
+    #3bc9ad30 52%,
+    #83e9d333 61%,
+    transparent 82%);
+  background-size: 260% 100%;
+  animation: greenLandFieldShimmer 8s ease-in-out infinite;
+}
+.welcome-glow {
+  filter: blur(34px);
+}
+.glow-one {
+  background: #1caa8a42;
+  animation: greenLandAmbientGlow 6s ease-in-out infinite;
+}
+.glow-two {
+  background: #3987d03d;
+  animation: greenLandAmbientGlow 7s ease-in-out infinite reverse;
+}
+.message-area {
+  background-image:
+    radial-gradient(#ffffff0c .8px, transparent .8px),
+    radial-gradient(ellipse at 18% 22%, #2bb99124 0%, transparent 42%),
+    radial-gradient(ellipse at 82% 76%, #3987d022 0%, transparent 46%),
+    linear-gradient(112deg, transparent 12%, #37c6a01a 38%, #66dfc02b 50%, #37c6a01a 62%, transparent 88%);
+  background-size: 18px 18px, 100% 100%, 100% 100%, 260% 100%;
+  animation: greenLandFieldShimmer 9s ease-in-out infinite;
+}
+.composer:focus-within {
+  box-shadow: 0 0 0 3px #389d8c25, 0 0 24px #48d7b44d;
+}
+.nickname-input:focus {
+  box-shadow: 0 0 0 3px #45b99b30, 0 0 22px #48d7b44a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen::before, .welcome-glow, .message-area {
+    animation-duration: 18s !important;
+  }
+}
