@@ -152,3 +152,118 @@ body, button, input { font-family: 'Manrope', sans-serif; }
   .welcome-card h1 { font-size: 47px; }
   .message-text { font-size: 13px; }
 }
+
+
+/* Signature GitHub sign-in — polished, luminous and energetic */
+.github-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 58px;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 48px;
+  border: 1px solid #69d9bd65;
+  border-radius: 15px;
+  color: #f4fff9;
+  background:
+    radial-gradient(ellipse at 8% 0%, #43d7b52b 0%, transparent 46%),
+    linear-gradient(112deg, #142b31 0%, #172832 42%, #10232b 100%);
+  box-shadow: 0 9px 26px #0005, inset 0 1px 0 #ffffff18, inset 0 0 22px #40c9a00b;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .18px;
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), border-color .28s ease, box-shadow .28s ease, background .28s ease;
+}
+.github-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(108deg, transparent 12%, #66e6c52b 34%, #b1ffe85c 49%, #42cda92b 62%, transparent 84%);
+  background-size: 230% 100%;
+  background-position: 100% 0;
+  opacity: .55;
+  transition: background-position .7s ease, opacity .3s ease;
+}
+.github-button::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 110px;
+  height: 110px;
+  right: 18%;
+  top: -78px;
+  border-radius: 50%;
+  background: #43d9b5;
+  filter: blur(42px);
+  opacity: .13;
+  transition: opacity .3s ease, transform .4s ease;
+}
+.github-icon-wrap {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #9af2d34a;
+  border-radius: 11px;
+  color: #b9ffe8;
+  background: linear-gradient(145deg, #3bbf9b35, #ffffff08);
+  box-shadow: 0 3px 12px #0003, inset 0 1px 0 #ffffff20;
+  position: relative;
+  z-index: 1;
+  transition: transform .3s ease, background .3s ease, box-shadow .3s ease;
+}
+.github-button-label {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 10px #0004;
+}
+.github-arrow {
+  position: absolute;
+  right: 17px;
+  color: #8bdcc5;
+  transition: transform .25s ease, color .25s ease;
+}
+.github-button:hover {
+  transform: translateY(-3px);
+  border-color: #8cf2d5b8;
+  background:
+    radial-gradient(ellipse at 10% 0%, #4ce0bb40 0%, transparent 50%),
+    linear-gradient(112deg, #193b3d 0%, #1a3038 44%, #122b31 100%);
+  box-shadow: 0 15px 34px #0006, 0 0 0 3px #55d8b51c, 0 0 28px #45d6b52b, inset 0 1px 0 #ffffff2b;
+}
+.github-button:hover::before {
+  background-position: 0 0;
+  opacity: .95;
+}
+.github-button:hover::after {
+  opacity: .32;
+  transform: scale(1.45) translateX(-10px);
+}
+.github-button:hover .github-icon-wrap {
+  transform: rotate(-7deg) scale(1.07);
+  color: #e0fff4;
+  background: linear-gradient(145deg, #49d2ad55, #ffffff12);
+  box-shadow: 0 5px 18px #32c69d2e, inset 0 1px 0 #ffffff30;
+}
+.github-button:hover .github-arrow {
+  transform: translateX(4px);
+  color: #c4ffeb;
+}
+.github-button:focus-visible {
+  outline: 2px solid #a3f5dc;
+  outline-offset: 4px;
+}
+.github-button:disabled {
+  opacity: .62;
+  cursor: wait;
+  transform: none;
+  box-shadow: 0 5px 16px #0003;
+}
+@media (prefers-reduced-motion: reduce) {
+  .github-button, .github-button::before, .github-button::after,
+  .github-icon-wrap, .github-arrow { transition: none !important; }
+}
