@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  GithubAuthProvider, GoogleAuthProvider, linkWithPopup, onAuthStateChanged,
+  GithubAuthProvider, GoogleAuthProvider, linkWithCredential, linkWithPopup, onAuthStateChanged,
   signInAnonymously, signInWithPopup, signInWithRedirect, linkWithRedirect, getRedirectResult,
   browserLocalPersistence, setPersistence
 } from 'firebase/auth';
@@ -167,8 +167,27 @@ function App() {
         try {
           credential = await linkWithPopup(auth.currentUser, provider);
         } catch (error) {
-          if (error.code !== 'auth/credential-already-in-use') throw error;
-          credential = await signInWithPopup(auth, provider);
+          if (error.code === 'auth/email-already-in-use' && kind === 'github') {
+            // This GitHub email already belongs to the user's Google account.
+            // Sign into that existing account, then attach the GitHub credential.
+            const githubCredential = GithubAuthProvider.credentialFromError(error);
+            if (!githubCredential) throw error;
+            const googleProvider = new GoogleAuthProvider();
+            googleProvider.addScope('email');
+            googleProvider.setCustomParameters({ prompt: 'select_account' });
+            setConnectionError('Ця пошта вже пов’язана з Google. У наступному вікні увійдіть у той самий Google-акаунт, щоб додати до нього GitHub.');
+            const googleResult = await signInWithPopup(auth, googleProvider);
+            const conflictEmail = error.customData?.email?.toLowerCase();
+            if (conflictEmail && googleResult.user.email?.toLowerCase() !== conflictEmail) {
+              throw new Error('Ви вибрали інший Google-акаунт. Спробуйте ще раз і виберіть Google з тією самою поштою, що й GitHub.');
+            }
+            credential = await linkWithCredential(googleResult.user, githubCredential);
+            setConnectionError('');
+          } else if (error.code === 'auth/credential-already-in-use') {
+            credential = await signInWithPopup(auth, provider);
+          } else {
+            throw error;
+          }
         }
       } else {
         credential = await signInWithPopup(auth, provider);
